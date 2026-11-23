@@ -845,6 +845,8 @@ def _capex_anni(capex_anno, fattore_trattamento: float, anni_tratt: list | None 
     Restituisce (anno, fattore impianto, fattore d'uso, avvisi)."""
     if not capex_anno:
         return None, 1.0, fattore_trattamento, []
+    if isinstance(anni_tratt, dict):          # {id_imp: anno}: contano solo gli anni
+        anni_tratt = list(anni_tratt.values())
     anno = capex_anno["anno"]
     f_uso = fattore_trattamento / capex_anno["f_costi_costruzione"]
     avvisi = []

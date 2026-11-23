@@ -183,6 +183,8 @@ def r_calcolo_impianto(body: CalcoloImpiantoInput):
                                      body.id_indice_impianti)
     except ValueError as e:
         raise HTTPException(404, str(e))
+    except Exception as e:  # noqa: BLE001  errore imprevisto: la pagina mostra la causa invece di un messaggio vuoto
+        raise HTTPException(500, f"errore interno del calcolo ({type(e).__name__}: {e})")
     if "error" in result:
         raise HTTPException(404, result["error"])
     errors = [c for c in result["componenti"] if "error" in c]
@@ -203,6 +205,8 @@ def r_calcolo_da_intermedio(body: CalcoloIntermedioInput):
             d["prezzi_intermedi_override"], d["figli_sottoprocesso"], d["taglia_t_anno"])
     except ValueError as e:
         raise HTTPException(404, str(e))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(500, f"errore interno del calcolo ({type(e).__name__}: {e})")
     if "error" in result:
         raise HTTPException(404, result["error"])
     return result
