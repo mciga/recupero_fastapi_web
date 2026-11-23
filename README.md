@@ -126,8 +126,9 @@ con un indice degli impianti più alto, costruire più tardi aumenta anche la qu
 tasso reale. La card segnala un impianto costruito dopo l'anno di trattamento o un anno di trattamento oltre la
 vita utile dell'impianto.
 
-Migrazione v10.8: `db/migrazione_v10_8_prodotti_senza_crescita.sql` toglie da `db_prodotti` le colonne di
-crescita del prezzo P1/P2, non usate nel calcolo (gli intermedi le conservano).
+Migrazioni v10.8 e v10.10: `db/migrazione_v10_8_prodotti_senza_crescita.sql` e
+`db/migrazione_v10_10_intermedi_senza_crescita.sql` tolgono da `db_prodotti` e `db_intermedi` le colonne di
+crescita del prezzo P1/P2, non usate nel calcolo.
 
 Tabelle del database nella dashboard: le colonne si allargano o stringono trascinando il bordo destro
 dell'intestazione (doppio clic = larghezza iniziale); "Adatta colonne" le fa entrare tutte nella larghezza della

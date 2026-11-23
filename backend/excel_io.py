@@ -69,7 +69,6 @@ IMPORT_ORDER = ["db_prodotti", "db_prodotti_storico", "db_intermedi", "db_scarti
                 "db_sottoprocessi", "db_sottoprocessi_trasformazioni"]
 
 PERCENT_COLUMNS = {
-    "proiezione_prezzo_p1", "proiezione_prezzo_p2",
     "recupero_pct_min", "recupero_pct", "recupero_pct_max",
     "tasso_annuo",
 }

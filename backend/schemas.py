@@ -296,8 +296,6 @@ class Intermedio(BaseModel):
     intermedio: str
     nome: str
     prezzo_attuale_eur_kg: float = Field(ge=0)
-    proiezione_prezzo_p1: float = Field(ge=0, le=1)
-    proiezione_prezzo_p2: float = Field(ge=0, le=1)
 
 
 class Sottoprocesso(_Testata):

@@ -69,8 +69,7 @@ TABLES: dict[str, dict[str, Any]] = {
     },
     "db_intermedi": {
         "pk": ["intermedio"],
-        "columns": ["intermedio", "nome", "prezzo_attuale_eur_kg",
-                    "proiezione_prezzo_p1", "proiezione_prezzo_p2"],
+        "columns": ["intermedio", "nome", "prezzo_attuale_eur_kg"],
     },
     "db_sottoprocessi": {
         "pk": ["id_sottoprocesso"],
