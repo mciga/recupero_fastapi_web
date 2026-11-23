@@ -1073,7 +1073,7 @@ function buildFigliPayload(figliDict){
   const out = {};
   for(const [code, node] of Object.entries(figliDict||{})){
     out[code] = node.processing && node.idSottoprocesso
-      ? { id_sottoprocesso: node.idSottoprocesso, figli: buildFigliPayload(node.figli) }
+      ? { id_sottoprocesso: node.idSottoprocesso, taglia_t_anno: node.taglia ?? null, figli: buildFigliPayload(node.figli) }
       : { id_sottoprocesso: null };
   }
   return out;
@@ -1308,13 +1308,17 @@ function tagliaAvvisiHtml(p){
   (p.avvisi_anni||[]).forEach(x=>a.push(x));
   return a.length ? `<div class="taglia-nota" style="color:var(--danger,#b42318)">⚠ ${a.join(' · ')}</div>` : '';
 }
-function tagliaHtml(lane, p, modificabile){
+// sp (sottoprocesso nello schema di un impianto): {macro, path} per la casella della taglia
+function tagliaHtml(lane, p, modificabile, sp=null){
   if(p.taglia_t_anno==null) return '';
+  const tagliaSp = sp ? getFiglioState(sp.macro, sp.path, false)?.taglia : null;
   return `<div class="taglia-box">
     <div class="taglia-row">Taglia impianto
       ${modificabile ? `<input type="number" class="inp-taglia" data-lane="${escAttr(lane)}" min="1" step="100"
          value="${Math.round(p.taglia_t_anno)}" title="t/anno trattabili. Vuoto = proposta (${tagliaPropostaTxt(p)})">`
-        : `<b>${fmt(p.taglia_t_anno,0)}</b>`} t/anno</div>
+        : sp ? `<input type="number" class="inp-taglia-sp" data-macro="${escAttr(sp.macro)}" data-path="${escAttr(sp.path.join('>'))}" min="0.01" step="any"
+         value="${tagliaSp ?? +p.taglia_t_anno.toPrecision(4)}" title="t/anno trattabili dall'impianto del sottoprocesso. Vuoto = proposta (${p.taglia_riferimento_t_anno ? 'taglia di riferimento '+fmt(p.taglia_riferimento_t_anno,0)+' t/anno' : 'tratta l\u2019intermedio nello stesso tempo dell\u2019impianto a monte'})">`
+        : `<b>${fmt(p.taglia_t_anno,0)}</b>`} t/anno${sp && tagliaSp==null ? ' <span class="taglia-nota" style="display:inline">(proposta)</span>' : ''}</div>
     ${modificabile ? `<div class="taglia-row" style="margin-top:5px">Anno di costruzione
       <input type="number" class="inp-anno-costr" data-lane="${escAttr(lane)}" min="${ANNO_CORRENTE}" max="2100" step="1"
         value="${p.anno_costruzione || ANNO_CORRENTE}" title="Anno a cui si rivaluta il capex dell'impianto (uguale per tutto il gruppo)"></div>` : ''}
@@ -1513,7 +1517,7 @@ function renderUscitaCard(macro, path, u){
       <span class="lane-arrow">→</span>
       <div class="lane-node">
         ${renderSottoprocessoSelectHtml(macro, childPath)}
-        ${tagliaHtml(null, sp, false)}
+        ${tagliaHtml(null, sp, false, {macro, path: childPath})}
         ${costiNodoHtml(sp)}
         ${reagentiNodeHtml(ramo.reagenti)}
         <div class="lane-node-fasi">${fasiCompact(sp.descrizione_fasi)}</div>
@@ -1578,6 +1582,15 @@ function wireSchemaProcesso(){
       renderCalcoloMain();
     };
   });
+  document.querySelectorAll('.inp-taglia-sp').forEach(inp=>{
+    inp.onchange = ()=>{
+      const node = getFiglioState(inp.dataset.macro, inp.dataset.path.split('>'), false);
+      if(!node) return;
+      const v = +inp.value;
+      node.taglia = v > 0 ? v : null;   // vuoto: taglia proposta (di riferimento o sul flusso dell'intermedio)
+      renderCalcoloMain();
+    };
+  });
   const inpTd = document.getElementById('inpTagliaDiretto');
   if(inpTd) inpTd.onchange = ()=>{ const v=+inpTd.value; calcState.diretto.taglia = v>0 ? v : null; renderCalcoloMain(); };
   document.querySelectorAll('.btn-trasforma').forEach(btn=>{
@@ -1602,7 +1615,7 @@ function wireSchemaProcesso(){
   document.querySelectorAll('.sel-sottoprocesso').forEach(sel=>{
     sel.onchange = ()=>{
       const nodeState = getFiglioState(sel.dataset.macro, sel.dataset.path.split('>'), true);
-      nodeState.idSottoprocesso = sel.value; nodeState.figli = {};
+      nodeState.idSottoprocesso = sel.value; nodeState.figli = {}; nodeState.taglia = null;
       renderCalcoloMain();
     };
   });

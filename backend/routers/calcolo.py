@@ -15,6 +15,7 @@ class FiglioScelta(BaseModel):
     sottoprocesso: se lavorarlo oltre (id_sottoprocesso) e con quali
     ulteriori scelte a valle (figli, ricorsivo)."""
     id_sottoprocesso: str | None = None
+    taglia_t_anno: float | None = None          # taglia scelta per l'impianto del sottoprocesso; vuota = proposta
     figli: dict[str, "FiglioScelta"] | None = None
 
 

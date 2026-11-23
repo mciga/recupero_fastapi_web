@@ -903,7 +903,7 @@ def _valorizza_uscite(cache, uscite, prezzi_prodotti_override, prezzi_intermedi_
             f_ramo = _fattore_pesato(u["contributi"] + u["impurita_da"], fattori_ingresso, fattore_rivalutazione)
             ramo = calcola_ramo_sottoprocesso(cache, codice, massa, comp, id_sub, f_ramo,
                                               prezzi_prodotti_override, prezzi_intermedi_override, scelta.get("figli"),
-                                              tempo_anni, capex_anno)
+                                              tempo_anni, capex_anno, taglia_t_anno=scelta.get("taglia_t_anno"))
             if "error" in ramo:
                 raise ValueError(ramo["error"])
             costo_extra += ramo["costo_eur"]
