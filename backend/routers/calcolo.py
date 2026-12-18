@@ -128,6 +128,26 @@ def r_cruscotto():
     return cruscotto.dati()
 
 
+class ComposizioneInput(BaseModel):
+    """Impianti e macrocomponenti su cui calcolare la composizione dei prodotti (vuoti = tutti
+    quelli della tipologia); in POST perche' l'elenco degli impianti puo' essere lungo."""
+    tipologia: str
+    id_imps: list[str] | None = None
+    macro_componenti: list[str] | None = None
+    per_impianto: bool = True
+    dettaglio: bool = False
+
+
+@router.post("/composizione-prodotti")
+def r_composizione_prodotti_post(body: ComposizioneInput):
+    import composizione_prodotti
+    try:
+        return composizione_prodotti.calcola(body.tipologia, body.id_imps or None, body.macro_componenti or None,
+                                             body.per_impianto, body.dettaglio)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.get("/composizione-prodotti")
 def r_composizione_prodotti(tipologia: str, id_imps: str | None = None, macro_componente: str | None = None,
                             per_impianto: bool = True, dettaglio: bool = False):

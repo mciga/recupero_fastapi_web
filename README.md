@@ -153,8 +153,10 @@ dell'intermedio. Le colonne di crescita P1/P2 dei prodotti non sono usate nel ca
 ## Composizione dei prodotti (v10.11)
 
 Nel pannello "Schema del processo" del calcolo, accanto a "Esporta bilancio di massa", il pulsante
-"Esporta composizione prodotti" scrive un file Excel su tutto il database (BESS, eolico, fotovoltaico): per
-ogni prodotto e intermedio, come cambia la sua composizione al variare del processo applicato.
+"Esporta composizione prodotti" scrive un file Excel per gli impianti e i macrocomponenti del calcolo
+visualizzato (qualunque tipologia): per ogni prodotto e intermedio, come cambia la sua composizione al variare
+del processo applicato. Per ogni macrocomponente si provano tutti i processi che lo trattano, non solo quello
+scelto nel calcolo.
 `backend/composizione_prodotti.py` applica a ogni macrocomponente TUTTI i processi della tipologia che lo
 trattano e, per ogni intermedio prodotto, tutti i sottoprocessi che lo lavorano (ricorsivamente, fino a 4
 livelli), con lo stesso bilancio per elemento del calcolo economico (`calc._bilancio`). Ogni combinazione
@@ -172,10 +174,12 @@ Per ogni prodotto (foglio Prodotti) e per ogni prodotto e percorso (foglio Perco
 Elementi ed Elementi_per_percorso danno lo stesso per i singoli elementi. Come nel calcolo economico, il
 sottoprocesso riceve la parte pura dell'intermedio: le impurità dell'intermedio non passano a valle.
 
-API: `GET /api/composizione-prodotti?tipologia=EOLICO&per_impianto=true&macro_componente=…&id_imps=…&dettaglio=false`
-(`per_impianto=false`: masse sommate su tutti gli impianti; `dettaglio=true`: anche tutte le combinazioni in
-formato compatto). La pagina chiede una tipologia alla volta e scrive il file nel browser con SheetJS
-(`frontend/composizione.js`). Tempi in locale: BESS circa 2 s, eolico 4 s, fotovoltaico 12 s (1'039 impianti).
+API: `POST /api/composizione-prodotti` con `{tipologia, id_imps, macro_componenti, per_impianto, dettaglio}`
+(usato dalla pagina; elenchi vuoti = tutti gli impianti o macrocomponenti della tipologia) oppure
+`GET /api/composizione-prodotti?tipologia=EOLICO&id_imps=A,B&macro_componente=…`. `per_impianto=false`: masse
+sommate su tutti gli impianti; `dettaglio=true`: anche tutte le combinazioni in formato compatto. Il file è
+scritto nel browser con SheetJS (`frontend/composizione.js`). Tempi in locale per un'intera tipologia: BESS
+circa 2 s, eolico 4 s, fotovoltaico 12 s (1'039 impianti).
 
 ## Cruscotto territoriale
 

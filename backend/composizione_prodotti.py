@@ -84,7 +84,7 @@ class _Dati:
         righe = calc._rows(conn,
                            "SELECT id_macro AS id_imp, macro_componente, material_id, material, assieme_dettaglio, "
                            "massa_kg FROM db_macro WHERE id_macro = ANY(:i) AND massa_kg > 0 "
-                           "AND (CAST(:m AS TEXT) IS NULL OR macro_componente=:m) ORDER BY massa_kg DESC",
+                           "AND (CAST(:m AS TEXT[]) IS NULL OR macro_componente = ANY(:m)) ORDER BY massa_kg DESC",
                            i=[i["id_imp"] for i in imps], m=macro)
         self.macro = OrderedDict()          # macro -> id_imp -> righe
         for r in sorted(righe, key=lambda r: r["macro_componente"]):
@@ -285,16 +285,19 @@ def _riassunto(voci, chiave):
     return out
 
 
-def calcola(tipologia: str, id_imps=None, macro_componente: str | None = None, per_impianto: bool = True,
-            dettaglio: bool = False, profondita: int = PROF_MAX) -> dict:
-    """per_impianto=True: ogni impianto e' una combinazione a se' (il range comprende le
+def calcola(tipologia: str, id_imps=None, macro_componente: str | list[str] | None = None,
+            per_impianto: bool = True, dettaglio: bool = False, profondita: int = PROF_MAX) -> dict:
+    """id_imps: impianti (None = tutti quelli della tipologia); macro_componente: uno o piu'
+    macrocomponenti (None = tutti). Per ogni macrocomponente si provano TUTTI i suoi processi.
+    per_impianto=True: ogni impianto e' una combinazione a se' (il range comprende le
     differenze di composizione fra impianti); False: masse sommate su tutti gli impianti
     selezionati (un solo "impianto", la flotta).
     dettaglio=True: restituisce anche tutte le voci (impianto x percorso x prodotto x scenario)."""
     with calc._conn() as conn:
         if tipologia not in calc.TIPOLOGIE:
             raise ValueError(f"tipologia non valida: {tipologia} (ammesse: {', '.join(calc.TIPOLOGIE)})")
-        dati = _Dati(conn, tipologia, id_imps, macro_componente)
+        macro = [macro_componente] if isinstance(macro_componente, str) else list(macro_componente or [])
+        dati = _Dati(conn, tipologia, id_imps, macro or None)
         nomi = {i["id_imp"]: i["nome"] for i in dati.impianti}
         voci, processi = [], []
         for macro, per_imp in dati.macro.items():
@@ -322,7 +325,7 @@ def calcola(tipologia: str, id_imps=None, macro_componente: str | None = None, p
     for r in per_percorso:
         r["percorso"] = r["percorsi"][0]
     ordina = lambda r: (r["tipo"] != "prodotto", r["codice"].lower())
-    out = {"tipologia": tipologia, "per_impianto": per_impianto, "macro_componente": macro_componente,
+    out = {"tipologia": tipologia, "per_impianto": per_impianto, "macro_componenti": sorted(dati.macro),
            "n_impianti": len(dati.impianti), "n_voci": len(voci), "processi": processi,
            "per_prodotto": sorted(per_prodotto, key=ordina),
            "per_percorso": sorted(per_percorso, key=lambda r: (*ordina(r), r["percorso"]))}
