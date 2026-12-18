@@ -128,6 +128,20 @@ def r_cruscotto():
     return cruscotto.dati()
 
 
+@router.get("/composizione-prodotti")
+def r_composizione_prodotti(tipologia: str, id_imps: str | None = None, macro_componente: str | None = None,
+                            per_impianto: bool = True, dettaglio: bool = False):
+    """Composizione di ogni prodotto e intermedio di una tipologia al variare del processo (e dei
+    sottoprocessi a valle), dell'impianto e dello scenario di recupero: minimo, massimo e media
+    pesata della quota dell'elemento principale, degli altri elementi noti, della parte non nota,
+    delle impurita' e di ogni elemento (vedi backend/composizione_prodotti.py)."""
+    import composizione_prodotti
+    try:
+        return composizione_prodotti.calcola(tipologia, id_imps, macro_componente, per_impianto, dettaglio)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.get("/filtri/materiali-macro")
 def r_materiali_macro(tipologia: str, macro_componente: str):
     """Materiali del macrocomponente su tutti gli impianti della tipologia (per le trasformazioni)."""

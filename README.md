@@ -150,6 +150,33 @@ intermedi (del database o scritti a mano nella simulazione) sono prezzi di oggi 
 stesso indice dei costi scelto nel menu (ISTAT di default); lo stesso vale per il prezzo d'acquisto
 dell'intermedio. Le colonne di crescita P1/P2 dei prodotti non sono usate nel calcolo.
 
+## Composizione dei prodotti (v10.11)
+
+Nel pannello "Schema del processo" del calcolo, accanto a "Esporta bilancio di massa", il pulsante
+"Esporta composizione prodotti" scrive un file Excel su tutto il database (BESS, eolico, fotovoltaico): per
+ogni prodotto e intermedio, come cambia la sua composizione al variare del processo applicato.
+`backend/composizione_prodotti.py` applica a ogni macrocomponente TUTTI i processi della tipologia che lo
+trattano e, per ogni intermedio prodotto, tutti i sottoprocessi che lo lavorano (ricorsivamente, fino a 4
+livelli), con lo stesso bilancio per elemento del calcolo economico (`calc._bilancio`). Ogni combinazione
+impianto × percorso (processo > intermedio > sottoprocesso …) × scenario di recupero dà una composizione del
+prodotto in uscita (parte pura + impurità), scomposta in tre quote che sommano a 1:
+
+| Quota | Significato |
+|---|---|
+| elemento principale | elemento di confronto di `db_prodotti`; se manca, quello indicato dal nome del prodotto (`Cu_…`, `…_Al`, rame, allumin…, acciaio/inox/ghisa = Fe, zinc… = Zn); altrimenti l'elemento noto con la frazione media pesata più alta (colonna `criterio_principale`) |
+| altri elementi noti | contenuto estraneo noto |
+| parte non nota | `n.d.` (materiale senza composizione o massa in uscita oltre quella disponibile) e `(residuo non allocato)` |
+
+Per ogni prodotto (foglio Prodotti) e per ogni prodotto e percorso (foglio Percorsi) si danno minimo, massimo
+(con impianto, percorso e scenario in cui si raggiungono) e media pesata sulla massa (scenario centrale); i fogli
+Elementi ed Elementi_per_percorso danno lo stesso per i singoli elementi. Come nel calcolo economico, il
+sottoprocesso riceve la parte pura dell'intermedio: le impurità dell'intermedio non passano a valle.
+
+API: `GET /api/composizione-prodotti?tipologia=EOLICO&per_impianto=true&macro_componente=…&id_imps=…&dettaglio=false`
+(`per_impianto=false`: masse sommate su tutti gli impianti; `dettaglio=true`: anche tutte le combinazioni in
+formato compatto). La pagina chiede una tipologia alla volta e scrive il file nel browser con SheetJS
+(`frontend/composizione.js`). Tempi in locale: BESS circa 2 s, eolico 4 s, fotovoltaico 12 s (1'039 impianti).
+
 ## Cruscotto territoriale
 
 Nella sezione Calcolo economico il pulsante "Cruscotto" (tra "Da impianto" e "Intermedio acquistato")

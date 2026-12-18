@@ -1220,6 +1220,7 @@ function renderSchemaProcesso(data){
   return `
   <div class="panel">
     <button class="btn" style="float:right" onclick="exportBilancio(this)" title="Report Excel del calcolo corrente: per ogni materiale in ingresso, quanto va a ogni prodotto (parte pura), alle impurità e agli scarti, con resa, prezzo e ricavo">⬇ Esporta bilancio di massa</button>
+    <button class="btn" style="float:right;margin-right:8px" onclick="window.Composizione.esporta(this)" title="Report Excel su tutto il database (BESS, eolico, fotovoltaico): per ogni prodotto e intermedio, minimo e massimo della composizione al variare di processo, sottoprocessi, impianto e scenario di recupero (elemento principale, altri elementi, parte non nota)">⬇ Esporta composizione prodotti</button>
     <h3>Schema del processo</h3>
     <p class="sub">${TIPO_ICONS[data.tipologia]?.[2]||data.tipologia} · ${chi} — ${data.componenti.length} corsi${data.componenti.length>1?"e":"a"}, massa totale <b>${massStr(data.massa_totale_kg)}</b>. Clicca sul macrocomponente per vedere i suoi materiali${imps.length>1?' e il contributo di ogni impianto':''}.</p>
     ${imps.length>1 ? `<p class="sub">${imps.map(i=>`${i.nome} <span style="color:var(--mute)">(${i.anno_dismissione_calcolo}, ×${fmt(i.fattore_rivalutazione,3)})</span>`).join(' · ')}</p>` : ''}
@@ -2748,5 +2749,6 @@ checkHealth();
 renderSection();
 </script>
 <script src="/assets/cruscotto.js"></script>
+<script src="/assets/composizione.js"></script>
 </body>
 </html>
