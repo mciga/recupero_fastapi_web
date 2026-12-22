@@ -2642,9 +2642,13 @@ function renderImportReport(payload, committed, replace){
   const rows = Object.entries(payload.report).filter(([k])=>!k.startsWith('_'));
   const totErr = rows.reduce((s,[,v])=>s+v.errori.length,0);
   const wiped = payload.report._cancellati;
+  // dopo una sostituzione ogni riga valida del foglio deve risultare creata: le mancanti sono un problema
+  const mancanti = (committed && replace) ? rows.map(([t,v])=>[t, v.totale_foglio-v.creati-(v.duplicati||0)])
+                                                .filter(([,n])=>n>0) : [];
   const html = `
     <h3>${committed ? (replace?'Sostituzione completata':'Import completato') : (replace?'Anteprima sostituzione — nessuna cancellazione ancora':'Anteprima import — nessuna scrittura')}</h3>
     ${replace && !committed ? `<p class="sub" style="color:var(--red);font-weight:600">⚠ Confermando, TUTTE le righe di TUTTE le tabelle verranno cancellate prima di importare questo file.</p>` : ''}
+    ${mancanti.length ? `<p class="sub" style="color:var(--red);font-weight:600">⚠ Righe del file non scritte nel database: ${mancanti.map(([t,n])=>`${TABLE_LABELS[t]||t} (${n})`).join(', ')}. Controlla gli errori qui sotto.</p>` : ''}
     ${wiped ? `<p class="footer">Cancellati prima dell'import: ${Object.entries(wiped).map(([t,n])=>`${TABLE_LABELS[t]||t} (${n})`).join(', ')}.</p>` : ''}
     ${rows.map(([table,v])=>`
       <div class="modal-row">
@@ -2671,28 +2675,49 @@ function renderImportReport(payload, committed, replace){
 }
 
 async function doImport(file, dryRun, replace){
+  // "Sostituisci tutto" confermato: prima la cancellazione (come "Cancella tutto"), poi l'import
+  // in una seconda richiesta. In una sola richiesta cancellazione + import di un file grande potevano
+  // superare il tempo massimo del server: la transazione veniva annullata e restavano i dati vecchi.
+  const dueTempi = replace && !dryRun;
+  const attesa = showModal(`<h3>${dryRun?'Anteprima in corso…':(dueTempi?'Sostituzione in corso…':'Import in corso…')}</h3>
+    <p class="sub" id="importFase">${dueTempi?'1/2 Cancellazione dei dati esistenti…':'Lettura e scrittura del file…'}</p>
+    <p class="sub">Con file grandi può richiedere alcuni minuti: non chiudere la pagina.</p>`);
+  let wiped = null;
+  if(dueTempi){
+    try{ wiped = (await apiSend('POST', '/database/wipe?confirm=true')).cancellati; }
+    catch(e){ attesa.remove(); alert('Cancellazione non riuscita, nessun dato modificato: '+e.message); return; }
+    prodottiCache = []; intermediAllCache = []; impiantiCache = []; indiciCache = [];
+    const f = document.getElementById('importFase'); if(f) f.textContent = '2/2 Import del file…';
+  }
   const fd = new FormData();
   fd.append('file', file);
   const url = new URL(API+'/import/excel', window.location.origin);
   url.searchParams.set('dry_run', dryRun);
-  url.searchParams.set('replace', replace);
+  url.searchParams.set('replace', dueTempi ? false : replace);
+  const vuoto = '\n\nATTENZIONE: il database è già stato svuotato. Ripeti l\u2019import dello stesso file con "Aggiungi / Aggiorna".';
   let r;
   try{ r = await fetch(url, {method:'POST', body: fd}); }
-  catch(e){ alert('Errore di rete durante l\u2019import: '+e.message); return; }
+  catch(e){ attesa.remove(); alert('Errore di rete durante l\u2019import: '+e.message+(dueTempi?vuoto:'')); if(dueTempi) await aggiornaVista(); return; }
   if(!r.ok){
-    const err = await r.json().catch(()=>({detail:r.statusText}));
-    alert('Errore import: '+(err.detail||r.statusText));
+    const err = await r.json().catch(()=>({detail:r.status+' '+r.statusText}));
+    attesa.remove();
+    alert('Errore import: '+(err.detail||r.statusText)+(r.status===504?' (tempo massimo del server superato)':'')+(dueTempi?vuoto:''));
+    if(dueTempi) await aggiornaVista();
     return;
   }
   const payload = await r.json();
+  attesa.remove();
+  if(dueTempi){ payload.replace = true; payload.report._cancellati = wiped; }
   window._pendingImportFile = dryRun ? file : null;
   renderImportReport(payload, !dryRun, replace);
-  if(!dryRun){
-    prodottiCache = []; intermediAllCache = []; impiantiCache = []; indiciCache = [];
-    resetSelection();
-    if(section!=='calcolo') await renderDbSection(section);
-    else await renderSection();
-  }
+  if(!dryRun) await aggiornaVista();
+}
+
+async function aggiornaVista(){
+  prodottiCache = []; intermediAllCache = []; impiantiCache = []; indiciCache = [];
+  resetSelection();
+  if(section!=='calcolo') await renderDbSection(section);
+  else await renderSection();
 }
 
 function wipeConfirmHtml(){

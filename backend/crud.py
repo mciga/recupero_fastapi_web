@@ -196,7 +196,8 @@ def wipe_all_tables() -> dict[str, int]:
     counts: dict[str, int] = {}
     with ENGINE.begin() as conn:
         conn.exec_driver_sql(f"SET search_path TO {SCHEMA}")
+        # conteggi prima, poi un solo TRUNCATE di tutte le tabelle (piu' rapido dei DELETE)
         for table in WIPE_ORDER:
-            result = conn.execute(text(f"DELETE FROM {SCHEMA}.{table}"))
-            counts[table] = result.rowcount
+            counts[table] = conn.execute(text(f"SELECT count(*) FROM {SCHEMA}.{table}")).scalar()
+        conn.execute(text("TRUNCATE " + ", ".join(f"{SCHEMA}.{t}" for t in WIPE_ORDER)))
     return counts

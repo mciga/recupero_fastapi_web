@@ -97,6 +97,13 @@ nota sul capex (base "ingresso al rack", 24 240 t/anno).
 Import Excel: le celle con testo vuoto o spazi valgono come celle vuote e, nei campi numerici, i numeri scritti
 come testo (anche all'italiana, "7,5" o "1.234,5") diventano numeri.
 
+Import Excel con "Sostituisci tutto" (v10.12): la pagina chiama prima la cancellazione (`/api/database/wipe`) e poi
+l'import (`/api/import/excel?replace=false`) in due richieste separate, come "Cancella tutto" seguito dall'import.
+In una sola richiesta, con file grandi, cancellazione e import potevano superare il tempo massimo di Vercel: la
+transazione veniva annullata e nel database restavano i dati precedenti. La cancellazione usa un solo `TRUNCATE`
+di tutte le tabelle. Se l'import fallisce dopo la cancellazione, la pagina avvisa che il database è vuoto; il riepilogo
+segnala in rosso le righe del file che non risultano create.
+
 I fogli `macro`, `processi_trasformazioni` e `sottoprocessi_trasformazioni` non hanno la colonna `id` (l'id
 seriale resta solo nel database e nella dashboard; se nel file c'è, l'import lo ignora). Ogni riga si riconosce
 dai campi che la identificano:

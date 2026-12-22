@@ -293,11 +293,16 @@ def _dividi_formato_v9(sheets: dict, testata: str, det: str, segno: str) -> bool
 
 
 def _svuota_tabelle(cur) -> dict[str, int]:
+    """Svuota tutte le tabelle con un solo TRUNCATE (molto piu' rapido dei DELETE riga per riga,
+    che con decine di migliaia di righe allungavano la richiesta verso il tempo massimo di Vercel).
+    I conteggi delle righe cancellate si leggono prima. TRUNCATE e' transazionale: in anteprima
+    (savepoint annullato) le righe tornano tutte."""
     from db import SCHEMA
     counts = {}
     for table in crud.WIPE_ORDER:
-        cur.execute(f"DELETE FROM {SCHEMA}.{table}")
-        counts[table] = cur.rowcount
+        cur.execute(f"SELECT count(*) FROM {SCHEMA}.{table}")
+        counts[table] = cur.fetchone()[0]
+    cur.execute("TRUNCATE " + ", ".join(f"{SCHEMA}.{t}" for t in crud.WIPE_ORDER))
     return counts
 
 
